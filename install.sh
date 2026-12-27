@@ -1,39 +1,42 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-if ! command -v cargo >/dev/null && [ -x "$HOME/.cargo/bin/cargo" ]; then
-    export PATH="$HOME/.cargo/bin:$PATH"
-fi
-missing=
-for tool in cargo rustc cc python3 wg wg-quick openssl curl; do
-    command -v "$tool" >/dev/null || missing="$missing $tool"
-done
-if [ -n "$missing" ]; then
-    echo "Installation stopped. Missing:$missing" >&2
-    echo 'Debian/Ubuntu: sudo apt install build-essential python3 openssl curl wireguard-tools tar gzip' >&2
-    echo 'Rust 1.88+ and Cargo: https://rustup.rs/' >&2
+admin() {
+    if [ "$(id -u)" = 0 ]; then
+        "$@"
+    else
+        sudo "$@"
+    fi
+}
+if [ "$(id -u)" != 0 ] && ! command -v sudo >/dev/null; then
+    echo 'System installation requires root or sudo.' >&2
     exit 1
 fi
-cargo install --locked --path . --root "$HOME/.local"
-bin="$HOME/.local/bin/arax"
-test -x "$bin"
-echo "Installed $bin"
-case "${SHELL:-/bin/bash}" in
-    */bash) profile="$HOME/.bashrc" ;;
-    */zsh) profile="${ZDOTDIR:-$HOME}/.zshrc" ;;
-    *) profile="" ;;
-esac
-line='case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac # Arax'
-if [ -n "$profile" ] && ! grep -Fxq "$line" "$profile" 2>/dev/null; then
-    if printf '\n%s\n' "$line" >> "$profile"; then
-        echo "Updated $profile for future shells."
-    else
-        echo "Could not update $profile. Add ~/.local/bin to PATH manually." >&2
+command -v apt-get >/dev/null || { echo 'Requires Debian or Ubuntu.' >&2; exit 1; }
+set --
+for pkg in ca-certificates curl python3 openssl iproute2 wireguard-tools rustc gcc libc6-dev; do
+    if [ "$(dpkg-query -W -f='${db:Status-Status}' "$pkg" 2>/dev/null || true)" != installed ]; then
+        set -- "$@" "$pkg"
     fi
+done
+if [ "$#" -gt 0 ]; then
+    admin apt-get update </dev/null
+    admin env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$@" </dev/null
 fi
-if [ "$(command -v arax || true)" = "$bin" ]; then
+build=$(mktemp -d)
+trap 'rm -rf -- "$build"' EXIT
+trap 'exit 1' HUP INT TERM
+/usr/bin/rustc --edition=2021 -O src/main.rs -o "$build/arax"
+printf '0\n' | "$build/arax" >/dev/null
+admin install -D -T -m 0755 "$build/arax" /usr/local/bin/arax
+# Refresh an older per-user Cargo installation if it shadows the system binary.
+old="$HOME/.local/bin/arax"
+if [ -f "$old" ] && [ ! -L "$old" ] && grep -q '"arax ' "$HOME/.local/.crates.toml" 2>/dev/null; then
+    install -T -m 0755 "$build/arax" "$old"
+fi
+echo 'Installed /usr/local/bin/arax'
+if command -v arax >/dev/null; then
     echo 'Run arax to open the main menu.'
 else
-    echo 'To open the menu in this terminal, run:'
-    echo 'export PATH="$HOME/.local/bin:$PATH" && arax'
+    echo 'Your PATH omits /usr/local/bin. Run /usr/local/bin/arax to open the main menu.'
 fi

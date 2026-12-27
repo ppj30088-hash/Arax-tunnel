@@ -1,4 +1,4 @@
-use std::{io::IsTerminal, process::Stdio};
+use std::process::Stdio;
 use std::{
     io::{self, Write},
     net::{IpAddr, UdpSocket},
@@ -19,20 +19,21 @@ fn ip() -> io::Result<IpAddr> {
         .args(["-q", "-fsS", "--max-time", "4", "https://api.ipify.org"])
         .output()
     {
-        if o.status.success()
-            && let Ok(a) = String::from_utf8_lossy(&o.stdout).trim().parse::<IpAddr>()
-            && ask(&format!("Is {a} the reachable IP of this server? [y/N]"))?
-                .eq_ignore_ascii_case("y")
-        {
-            return Ok(a);
+        if o.status.success() {
+            if let Ok(a) = String::from_utf8_lossy(&o.stdout).trim().parse::<IpAddr>() {
+                if ask(&format!("Is {a} the reachable IP of this server? [y/N]"))?
+                    .eq_ignore_ascii_case("y")
+                {
+                    return Ok(a);
+                }
+            }
         }
     }
     loop {
-        if let Ok(a) = ask("Enter server IPv4 or IPv6:")?.parse::<IpAddr>()
-            && !a.is_unspecified()
-            && !a.is_multicast()
-        {
-            return Ok(a);
+        if let Ok(a) = ask("Enter server IPv4 or IPv6:")?.parse::<IpAddr>() {
+            if !a.is_unspecified() && !a.is_multicast() {
+                return Ok(a);
+            }
         }
         eprintln!("Invalid IP")
     }
@@ -47,10 +48,10 @@ fn main() -> io::Result<()> {
             "1" => {
                 let a = ip()?;
                 let p = loop {
-                    if let Ok(p) = ask("Tunnel port (1–65535):")?.parse::<u16>()
-                        && p > 0
-                    {
-                        break p;
+                    if let Ok(p) = ask("Tunnel port (1–65535):")?.parse::<u16>() {
+                        if p > 0 {
+                            break p;
+                        }
                     }
                     eprintln!("Invalid port")
                 };
@@ -83,7 +84,10 @@ fn main() -> io::Result<()> {
             _ => continue,
         }
         let status = if cmd.get_args().last() == Some(std::ffi::OsStr::new("kharej"))
-            && !io::stdin().is_terminal()
+            && !Command::new("/usr/bin/test")
+                .args(["-t", "0"])
+                .status()?
+                .success()
         {
             let code = ask("Pairing code:")?;
             let mut child = cmd.stdin(Stdio::piped()).spawn()?;

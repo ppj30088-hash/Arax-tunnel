@@ -25,6 +25,50 @@ def peer():
     raise ValueError('No matching Arax peer address.')
 
 
+def wg_failure(verb, output):
+    # Never echo config parser errors or hook commands. Both can include secrets.
+    data = output.lower()
+    reasons = [
+        ('already exists', 'Interface arax already exists. Check option 03 > Status before starting it again.'),
+        ('is not a wireguard interface', 'arax is absent or not a WireGuard interface. Check ip link show arax.'),
+        ('address already in use', 'UDP listen port in use. Check sudo ss -lunp for conflicts.'),
+        ('operation not permitted', 'Network operation denied. Check CAP_NET_ADMIN and host restrictions.'),
+        ('permission denied', 'Permission denied. Check file permissions and host security policy.'),
+        ('unknown device type', 'WireGuard device unavailable. Check kernel and host WireGuard support.'),
+        ('protocol not supported', 'Protocol unsupported. Check kernel WireGuard support.'),
+        ('operation not supported', 'Unsupported operation. Check kernel and virtual network support.'),
+        ('file exists', 'Address or route conflict. Inspect ip addr and ip route before changing routes.'),
+        ('key is not the correct', 'Invalid WireGuard key format. Check the original pairing configuration privately.'),
+        ('line unrecognized', 'Unrecognized WireGuard configuration line. Review arax.conf privately.'),
+        ('configuration parsing error', 'Invalid WireGuard configuration. Review arax.conf privately.'),
+        ('command not found', 'Missing system command. Verify iproute2 and wireguard-tools are installed.'),
+    ]
+    detail = next((msg for tag, msg in reasons if tag in data),
+                  'Unclassified error. Review wg-quick output locally before sharing anything.')
+    stage = 'initial checks'
+    for line in data.splitlines():
+        if line.startswith('[#] ip link delete') and verb == 'up':
+            break  # Ignore the cleanup after a failed start.
+        if line.startswith('[#] '):
+            stage = next((label for tag, label in [
+                ('ip link add', 'create interface'), ('wg setconf', 'apply WireGuard configuration'),
+                ('ip -4 address', 'assign IPv4 address'), ('ip -6 address', 'assign IPv6 address'),
+                ('ip link set', 'activate link'), ('ip -4 route', 'set IPv4 route'),
+                ('ip -6 route', 'set IPv6 route'), ('ip link delete', 'remove interface')
+            ] if line[4:].startswith(tag)), 'network setup')
+    return f'wg-quick {verb} failed during {stage}. {detail}'
+
+
+def change_interface(verb):
+    result = subprocess.run(['wg-quick', verb, str(config.absolute())],
+                            env=dict(os.environ, LC_ALL='C'), stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True, errors='replace')
+    if result.returncode:
+        raise ValueError(wg_failure(verb, result.stdout))
+    print('Interface arax is up. Check the handshake in Status.' if verb == 'up'
+          else 'Interface arax stopped.')
+
+
 def manage():
     action = input('[1] Status  [2] Start  [3] Stop  [0] Back > ').strip()
     if action == '1':
@@ -38,7 +82,7 @@ def manage():
         verb = 'up' if action == '2' else 'down'
         print('wg-quick can run commands from this file as root:', config.absolute())
         if input('Type YES only if you trust this file: ') == 'YES':
-            run('wg-quick', verb, str(config.absolute()))
+            change_interface(verb)
 
 
 def copy_config():

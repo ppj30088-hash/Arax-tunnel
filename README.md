@@ -19,6 +19,8 @@ arax
 
 The curl command downloads and builds the current main branch. Review [get.sh](get.sh) and [install.sh](install.sh) before running. From a trusted local checkout you can run `./install.sh` instead.
 
+The installer adds a PATH entry to ~/.bashrc or ~/.zshrc for future interactive shells. In the current terminal use the export command above. If `arax` is missing, try `"$HOME/.local/bin/arax"`. If the file is absent, check the installer output and make sure you used the same account.
+
 Run `arax` in this private directory to reopen the menu. Existing arax.conf files are never overwritten.
 
 ## Pair
@@ -68,6 +70,8 @@ arax
 <div dir="rtl">
 
 دستور curl آخرین سورس شاخهٔ main را دانلود و کامپایل می‌کند. پیش از اجرا [get.sh](get.sh) و [install.sh](install.sh) را بررسی کنید. اگر سورس را از قبل دارید، می‌توانید به جای دستور curl از داخل پوشهٔ سورس `./install.sh` را اجرا کنید.
+
+نصاب مسیر اجرا را برای ترمینال‌های بعدی به `~/.bashrc` یا `~/.zshrc` اضافه می‌کند. در ترمینال فعلی دستور export بالا را اجرا کنید. اگر دستور پیدا نشد، `"$HOME/.local/bin/arax"` را امتحان کنید. اگر فایل وجود ندارد، خروجی نصب را بررسی کنید و مطمئن شوید با همان حساب کاربری وارد شده‌اید.
 
 با دستور `arax` در همین پوشهٔ خصوصی، منوی اصلی باز می‌شود. برنامه فایل موجود `arax.conf` را بازنویسی نمی‌کند.
 

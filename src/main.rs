@@ -38,14 +38,84 @@ fn ip() -> io::Result<IpAddr> {
         eprintln!("Invalid IP")
     }
 }
+fn menu() {
+    let up = std::path::Path::new("/sys/class/net/arax").exists();
+    let status = if up {
+        "Interface present"
+    } else if std::path::Path::new("arax.conf").is_file() {
+        "Configured / down"
+    } else {
+        "No local config"
+    };
+    println!(
+        "
+    █████╗ ██████╗  █████╗ ██╗  ██╗
+   ██╔══██╗██╔══██╗██╔══██╗╚██╗██╔╝
+   ███████║██████╔╝███████║ ╚███╔╝
+   ██╔══██║██╔══██╗██╔══██║ ██╔██╗
+   ██║  ██║██║  ██║██║  ██║██╔╝ ██╗
+   ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝
+   ARAX TUNNEL   /   MAIN MENU
+   ─────────────────────────────────────
+   Status   {status}
+   Tunnels  {} local interface(s)
+   ─────────────────────────────────────
+   [01] Iran
+   [02] Kharej
+   [03] Tunnel Management
+   [04] Port Management      View only
+   [05] Connection Test
+   [06] Speed Test
+   [07] Live Monitor
+   [08] Backup & Restore
+   [09] Logs                 Kernel
+   [10] Update & Rollback    Update guide
+   [11] Uninstall            Guide
+
+   [00] Exit
+   ─────────────────────────────────────",
+        u8::from(up)
+    );
+}
+
 fn main() -> io::Result<()> {
     loop {
-        println!("\nARAX   |   WireGuard setup\n[1] Iran\n[2] Kharej\n[0] Exit");
+        menu();
+        let selection = ask("Select:")?;
+        let choice = match selection.parse::<u8>() {
+            Ok(n @ 0..=11) => n,
+            _ => {
+                eprintln!("Select 00 to 11.");
+                continue;
+            }
+        };
+        let interactive = Command::new("/usr/bin/test")
+            .args(["-t", "0"])
+            .status()?
+            .success();
+        if choice >= 3 {
+            let mut action = Command::new("python3");
+            action.args(["-I", "-c", include_str!("menu.py"), &choice.to_string()]);
+            if interactive {
+                action.status()?;
+            } else {
+                let mut child = action.stdin(Stdio::piped()).spawn()?;
+                if matches!(choice, 3 | 6 | 8) {
+                    let answer = ask("Submenu choice (0 to go back):")?;
+                    let _ = writeln!(child.stdin.take().unwrap(), "{answer}");
+                }
+                child.wait()?;
+            }
+            if interactive {
+                ask("Press Enter to return...")?;
+            }
+            continue;
+        }
         let mut cmd = Command::new("python3");
         cmd.args(["-I", "-c", include_str!("pair.py")]);
-        match ask("Select:")?.as_str() {
-            "0" => return Ok(()),
-            "1" => {
+        match choice {
+            0 => return Ok(()),
+            1 => {
                 let a = ip()?;
                 let p = loop {
                     if let Ok(p) = ask("Tunnel port (1–65535):")?.parse::<u16>() {
@@ -78,26 +148,26 @@ fn main() -> io::Result<()> {
                 }
                 cmd.args(["iran", &a.to_string(), &p.to_string(), profile]);
             }
-            "2" => {
+            2 => {
                 cmd.arg("kharej");
             }
             _ => continue,
         }
-        let status = if cmd.get_args().last() == Some(std::ffi::OsStr::new("kharej"))
-            && !Command::new("/usr/bin/test")
-                .args(["-t", "0"])
-                .status()?
-                .success()
-        {
-            let code = ask("Pairing code:")?;
-            let mut child = cmd.stdin(Stdio::piped()).spawn()?;
-            let _ = writeln!(child.stdin.take().unwrap(), "{code}");
-            child.wait()?
-        } else {
-            cmd.status()?
-        };
+        let status =
+            if cmd.get_args().last() == Some(std::ffi::OsStr::new("kharej")) && !interactive {
+                let code = ask("Pairing code:")?;
+                let mut child = cmd.stdin(Stdio::piped()).spawn()?;
+                let _ = writeln!(child.stdin.take().unwrap(), "{code}");
+                child.wait()?
+            } else {
+                cmd.status()?
+            };
         if status.success() {
-            println!("Saved arax.conf. Interface is still down. See README for activation.");
+            println!("Saved arax.conf. Use option 03 to manage the interface.");
+            if interactive {
+                ask("Press Enter to return...")?;
+                continue;
+            }
             return Ok(());
         }
         eprintln!("Setup failed. Check both hosts before retrying.");

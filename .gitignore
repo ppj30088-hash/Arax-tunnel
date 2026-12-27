@@ -1,2 +1,3 @@
 /target
 *.conf
+*.conf.bak

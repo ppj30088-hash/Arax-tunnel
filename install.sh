@@ -14,7 +14,7 @@ if [ "$(id -u)" != 0 ] && ! command -v sudo >/dev/null; then
 fi
 command -v apt-get >/dev/null || { echo 'Requires Debian or Ubuntu.' >&2; exit 1; }
 set --
-for pkg in ca-certificates curl python3 openssl iproute2 wireguard-tools rustc gcc libc6-dev; do
+for pkg in ca-certificates curl python3 openssl iproute2 iputils-ping iperf3 wireguard-tools rustc gcc libc6-dev; do
     if [ "$(dpkg-query -W -f='${db:Status-Status}' "$pkg" 2>/dev/null || true)" != installed ]; then
         set -- "$@" "$pkg"
     fi

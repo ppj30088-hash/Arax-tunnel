@@ -2,7 +2,7 @@
 
 [راهنمای فارسی](#fa)
 
-Early Linux preview for pairing two WireGuard peers. Rust runs the menu and embeds a Python TLS helper. Each machine generates its own WireGuard private key. This build writes configuration files only. It does not activate interfaces, forward service ports or change firewall rules.
+Early Linux preview for pairing two WireGuard peers. Rust runs the menu and embeds a Python TLS helper. Each machine generates its own WireGuard private key. Pairing saves a configuration. Start the interface separately with option 03 or wg-quick. Port forwarding and firewall configuration are manual.
 
 ## Install on both hosts
 
@@ -15,6 +15,14 @@ curl -fsSL https://raw.githubusercontent.com/ppj30088-hash/Arax-tunnel/main/get.
 The installer downloads main, installs missing packages through APT, compiles locally and installs `/usr/local/bin/arax`. It may ask for your sudo password. No shell restart or Cargo setup is needed. It also refreshes an older Arax Cargo binary in ~/.local/bin when detected.
 
 Run `arax` in a private directory on each server. The configuration is saved in the current directory and existing files are never overwritten.
+
+## Main menu
+
+Run `arax` in the directory containing your configuration. Options 01 and 02 pair the hosts. Option 03 shows WireGuard status and can start or stop a trusted configuration as root. The status banner detects a local interface, not a successful handshake.
+
+- **04** lists listening sockets. **05** pings the peer. For **06**, select receive on one side and send on the other within 60 seconds. Allow TCP 5201 only between the tunnel peers for this test.
+- **07** displays traffic counters for ten seconds. **08** copies arax.conf to arax.conf.bak or restores it without overwriting existing files. Both files contain private keys.
+- **09** reads kernel logs where permitted. **10** shows update instructions and **11** shows removal instructions. Automatic rollback and port mapping are pending.
 
 ## Pair
 
@@ -43,7 +51,7 @@ Stop on each host with `sudo wg-quick down "$PWD/arax.conf"`. To uninstall the b
 
 # راهنمای فارسی Arax
 
-این نسخهٔ آزمایشی لینوکس برای جفت‌سازی دو سرور وایرگارد است. منو با Rust نوشته شده و برای جفت‌سازی از Python و TLS استفاده می‌کند. کلید خصوصی هر سرور روی همان سرور ساخته می‌شود. در این نسخه فقط فایل تنظیمات ساخته می‌شود. فعال‌سازی رابط، انتقال پورت سرویس‌ها و تغییر فایروال خودکار نیست.
+این نسخهٔ آزمایشی لینوکس برای جفت‌سازی دو سرور وایرگارد است. منو با Rust نوشته شده و برای جفت‌سازی از Python و TLS استفاده می‌کند. کلید خصوصی هر سرور روی همان سرور ساخته می‌شود. پس از جفت‌سازی برای فعال‌سازی رابط از گزینهٔ ۰۳ یا wg-quick استفاده کنید. انتقال پورت و تنظیم فایروال دستی است.
 
 ## نصب روی هر دو سرور
 
@@ -60,6 +68,14 @@ curl -fsSL https://raw.githubusercontent.com/ppj30088-hash/Arax-tunnel/main/get.
 نصاب سورس شاخهٔ main را دریافت می‌کند، بسته‌های لازم را با APT نصب می‌کند و پس از کامپایل، دستور `/usr/local/bin/arax` را می‌سازد. ممکن است رمز sudo را بخواهد. نیازی به باز کردن دوبارهٔ ترمینال یا نصب دستی Cargo نیست. اگر نسخهٔ قبلی Arax با Cargo در مسیر محلی کاربر شناسایی شود، آن را هم به‌روز می‌کند.
 
 در یک پوشهٔ خصوصی روی هر سرور دستور `arax` را بزنید. فایل تنظیمات در پوشهٔ فعلی ذخیره می‌شود. برنامه فایل موجود `arax.conf` را بازنویسی نمی‌کند.
+
+## منوی اصلی
+
+در پوشهٔ تنظیمات دستور `arax` را بزنید. گزینه‌های ۰۱ و ۰۲ برای جفت‌سازی هستند. گزینهٔ ۰۳ وضعیت وایرگارد را نمایش می‌دهد و با دسترسی root می‌تواند رابط را با فایل مورد اعتماد شما فعال یا متوقف کند. وجود رابط به‌تنهایی برقراری ارتباط را تأیید نمی‌کند.
+
+- گزینهٔ ۰۴ پورت‌های در حال شنود را نشان می‌دهد. گزینهٔ ۰۵ پینگ می‌گیرد. برای تست سرعت با ۰۶ روی یک سرور دریافت و تا ۶۰ ثانیه بعد روی سرور دیگر ارسال را انتخاب کنید. فقط بین دو طرف تونل به TCP روی پورت ۵۲۰۱ اجازهٔ دسترسی بدهید.
+- گزینهٔ ۰۷ شمارنده‌های ترافیک را ده ثانیه نشان می‌دهد. گزینهٔ ۰۸ از فایل تنظیمات در `arax.conf.bak` نسخهٔ پشتیبان می‌گیرد یا آن را بازیابی می‌کند. فایل موجود بازنویسی نمی‌شود. هر دو فایل حاوی کلید خصوصی هستند.
+- گزینهٔ ۰۹ گزارش‌های کرنل را در صورت داشتن دسترسی نشان می‌دهد. ۱۰ و ۱۱ به‌ترتیب راهنمای به‌روزرسانی و حذف هستند. بازگشت خودکار به نسخهٔ قبلی و انتقال پورت هنوز پیاده‌سازی نشده‌اند.
 
 ## جفت‌سازی
 

@@ -6,16 +6,18 @@ Early Linux preview for pairing two WireGuard peers. Rust runs the menu and embe
 
 ## Install on both hosts
 
-Use a trusted checkout, Linux with WireGuard support, Rust 1.88+ with Cargo, Python 3.10+, OpenSSL 3, curl and wireguard-tools. On Debian or Ubuntu with Rust already installed, run the following from the source directory as an ordinary user.
+Use Linux with WireGuard support, Rust 1.88+ with Cargo, Python 3.10+, OpenSSL 3, curl and wireguard-tools. On Debian or Ubuntu with Rust already installed, run the following as an ordinary user in any directory.
 
 ```sh
-sudo apt install build-essential python3 openssl curl wireguard-tools
-./install.sh
+sudo apt install build-essential python3 openssl curl wireguard-tools tar gzip
+curl -fsSL https://raw.githubusercontent.com/ppj30088-hash/Arax-tunnel/main/get.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
 mkdir -p -m 700 "$HOME/arax-peer"
 cd "$HOME/arax-peer"
 arax
 ```
+
+The curl command downloads and builds the current main branch. Review [get.sh](get.sh) and [install.sh](install.sh) before running. From a trusted local checkout you can run `./install.sh` instead.
 
 Run `arax` in this private directory to reopen the menu. Existing arax.conf files are never overwritten.
 
@@ -50,13 +52,13 @@ Stop on each host with `sudo wg-quick down "$PWD/arax.conf"`. To uninstall the b
 
 ## نصب روی هر دو سرور
 
-از سورس قابل اعتماد و لینوکس با پشتیبانی وایرگارد استفاده کنید. پیش‌نیازها شامل Rust نسخهٔ ۱٫۸۸ به بالا همراه Cargo، پایتون ۳٫۱۰ به بالا، OpenSSL 3، ابزار curl و wireguard-tools است. در اوبونتو یا دبیان پس از نصب Rust، با کاربر عادی از پوشهٔ سورس اجرا کنید.
+از لینوکس با پشتیبانی وایرگارد استفاده کنید. پیش‌نیازها شامل Rust نسخهٔ ۱٫۸۸ به بالا همراه Cargo، پایتون ۳٫۱۰ به بالا، OpenSSL 3، ابزار curl و wireguard-tools است. در اوبونتو یا دبیان پس از نصب Rust، با کاربر عادی از هر پوشه‌ای اجرا کنید.
 
 </div>
 
 ```sh
-sudo apt install build-essential python3 openssl curl wireguard-tools
-./install.sh
+sudo apt install build-essential python3 openssl curl wireguard-tools tar gzip
+curl -fsSL https://raw.githubusercontent.com/ppj30088-hash/Arax-tunnel/main/get.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
 mkdir -p -m 700 "$HOME/arax-peer"
 cd "$HOME/arax-peer"
@@ -64,6 +66,8 @@ arax
 ```
 
 <div dir="rtl">
+
+دستور curl آخرین سورس شاخهٔ main را دانلود و کامپایل می‌کند. پیش از اجرا [get.sh](get.sh) و [install.sh](install.sh) را بررسی کنید. اگر سورس را از قبل دارید، می‌توانید به جای دستور curl از داخل پوشهٔ سورس `./install.sh` را اجرا کنید.
 
 با دستور `arax` در همین پوشهٔ خصوصی، منوی اصلی باز می‌شود. برنامه فایل موجود `arax.conf` را بازنویسی نمی‌کند.
 

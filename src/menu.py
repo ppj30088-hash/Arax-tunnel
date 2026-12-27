@@ -1,4 +1,5 @@
 """Management tools for the local Arax interface."""
+import json
 import os
 import pathlib
 import shutil
@@ -69,8 +70,52 @@ def change_interface(verb):
           else 'Interface arax stopped.')
 
 
+def manage_transport(action, protocol):
+    unit = 'arax-transport.service'
+    print('Transport:', 'QUIC' if protocol == 'quic' else 'TCP + TLS 1.3', flush=True)
+    if action == '1':
+        run('systemctl', 'show', unit, '-p', 'ActiveState', '-p', 'SubState', '-p', 'Result')
+        return
+    if action not in ('2', '3'):
+        return
+    if os.geteuid() != 0:
+        raise ValueError('Run sudo arax in this configuration directory.')
+    if action == '3':
+        if input('Stop the system Arax transport? Type YES: ') == 'YES':
+            run('systemctl', 'stop', unit)
+        return
+    if interface.exists():
+        raise ValueError('Interface arax already exists. Stop the previous tunnel first.')
+    if config.is_symlink() or not config.is_file():
+        raise ValueError('Use a regular arax.conf file.')
+    if input('Start this trusted configuration? Type YES: ') != 'YES':
+        return
+    python = '/usr/bin/python3'
+    if protocol == 'quic':
+        python = '/opt/arax/venv/bin/python3'
+        if not pathlib.Path(python).exists():
+            raise ValueError('QUIC runtime missing. Reinstall Arax.')
+    run('systemd-run', '--unit='+unit, '--collect', '--property=Type=exec',
+        '--property=NoNewPrivileges=yes', '--property=CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_BIND_SERVICE CAP_DAC_READ_SEARCH',
+        '--property=ProtectSystem=strict', '--property=PrivateTmp=yes',
+        python, '-I', '/usr/local/lib/arax/transport.py', str(config.absolute()))
+    time.sleep(1)
+    if not interface.exists():
+        raise ValueError('Check /dev/net/tun and journalctl -u arax-transport -n 20.')
+    print('Interface created. Use option 05 to check peer connectivity.')
+
+
 def manage():
     action = input('[1] Status  [2] Start  [3] Stop  [0] Back > ').strip()
+    if config.is_file() and not config.is_symlink():
+        with config.open() as stream:
+            if stream.read(1) == '{':
+                stream.seek(0)
+                protocol = json.load(stream).get('protocol')
+                if protocol not in ('quic', 'tls'):
+                    raise ValueError('Unsupported protocol')
+                manage_transport(action, protocol)
+                return
     if action == '1':
         os.environ["WG_HIDE_KEYS"] = "always"
         run('wg', 'show', 'arax')

@@ -125,12 +125,15 @@ fn main() -> io::Result<()> {
                     }
                     eprintln!("Invalid port")
                 };
-                if !matches!(
-                    ask("[1] WireGuard [Recommended]  [0] Back:")?.as_str(),
-                    "" | "1"
-                ) {
-                    continue;
-                }
+                let protocol = match ask(
+                    "Protocol\n[1] WireGuard [Recommended]\n[2] QUIC (preview)\n[3] TCP + TLS 1.3 (preview)\n[0] Back\nSelect [1]:"
+                )?.as_str() {
+                    "" | "1" => "wg",
+                    "2" => "quic",
+                    "3" => "tls",
+                    "0" => continue,
+                    _ => { eprintln!("Select 0 to 3."); continue; }
+                };
                 let profile = match ask(
                     "[1] Medium   [2] High [Recommended]   [3] Max (draft preference only):",
                 )?
@@ -142,11 +145,13 @@ fn main() -> io::Result<()> {
                     _ => continue,
                 };
                 let host = if a.is_ipv4() { "0.0.0.0" } else { "::" };
-                if let Err(e) = UdpSocket::bind((host, p)) {
-                    eprintln!("UDP bind failed: {e}");
-                    continue;
+                if protocol != "tls" {
+                    if let Err(e) = UdpSocket::bind((host, p)) {
+                        eprintln!("UDP bind failed: {e}");
+                        continue;
+                    }
                 }
-                cmd.args(["iran", &a.to_string(), &p.to_string(), profile]);
+                cmd.args(["iran", &a.to_string(), &p.to_string(), profile, protocol]);
             }
             2 => {
                 cmd.arg("kharej");
